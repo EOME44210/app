@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Équipe – Questionnaire bien-être</title>
+  <style>
+    :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--accent:#22d3ee;--ok:#22c55e;--bad:#ef4444;--text:#e5e7eb}
+    *{box-sizing:border-box;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#0f172a);color:var(--text)}
+    header{position:sticky;top:0;backdrop-filter:saturate(1.2) blur(8px);background:rgba(8,11,20,.7);border-bottom:1px solid #1f2937;z-index:3}
+    .wrap{max-width:1100px;margin:0 auto;padding:16px}
+    h1{font-size:clamp(20px,3.5vw,32px);margin:0 0 8px 0}
+    .sub{color:var(--muted);font-size:14px}
+    .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid #334155;background:#0b1220;color:#e5e7eb;padding:10px 14px;border-radius:12px;cursor:pointer}
+    .btn:hover{border-color:#475569}
+    .btn.primary{background:linear-gradient(90deg,#06b6d4,#22d3ee);color:#0b1220;border:none}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+    .card{background:radial-gradient(100% 100% at 0 0,#0e1628,#0b1220);border:1px solid #1f2937;border-radius:16px;padding:14px;transition:transform .12s ease, box-shadow .12s ease}
+    .card:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+    .avatar{width:100%;aspect-ratio:1/1;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#111827,#0b1220);border:1px dashed #334155;color:#cbd5e1;font-weight:700;font-size:28px}
+    .name{margin-top:10px;font-weight:600}
+    .muted{color:var(--muted);font-size:12px}
+    .panel{display:none}
+    .panel.active{display:block}
+    form{display:grid;gap:14px}
+    fieldset{border:1px solid #1f2937;border-radius:16px;padding:14px}
+    legend{padding:0 6px;color:#cbd5e1}
+    .row{display:grid;gap:10px}
+    @media(min-width:720px){.row{grid-template-columns:1fr 200px;align-items:center}}
+    .q{display:grid;gap:6px}
+    .range{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+    input[type="range"]{width:100%}
+    input,select,textarea{background:#0b1220;border:1px solid #334155;color:#e5e7eb;border-radius:10px;padding:10px}
+    textarea{min-height:80px}
+    .footer{display:flex;gap:10px;flex-wrap:wrap}
+    .notice{padding:10px 12px;border:1px solid #334155;border-radius:10px;background:#0b1220;color:#cbd5e1;font-size:13px}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;border:1px solid #334155;font-size:12px;color:#cbd5e1}
+    .hidden{display:none}
+    .tabs{display:flex;gap:8px;margin:12px 0 4px}
+    .tab{padding:8px 12px;border:1px solid #334155;border-bottom:none;border-radius:12px 12px 0 0;background:#0b1220;cursor:pointer;color:#cbd5e1}
+    .tab.active{background:linear-gradient(90deg,#0b1220,#0e1628);color:#e5e7eb}
+    .card2{background:#0b1220;border:1px solid #1f2937;border-radius:16px;padding:14px}
+    .split{display:grid;gap:16px}
+    @media(min-width:900px){.split{grid-template-columns:1.1fr .9fr}}
+    .center{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .mini{font-size:12px;color:#cbd5e1}
+    .danger{color:#fecaca}
+    .success{color:#bbf7d0}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap center">
+      <div>
+        <h1>Questionnaire bien-être – Équipe</h1>
+        <div class="sub">Chaque joueuse clique sur sa vignette, répond, et c’est tout. Les réponses sont <strong>enregistrées en ligne</strong> et s’affichent pour tout le monde.</div>
+      </div>
+      <div style="margin-left:auto" class="center">
+        <label class="mini">Date&nbsp;:
+          <input type="date" id="surveyDate" />
+        </label>
+        <button class="btn" id="btnAdmin">Exporter</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" data-tab="rosterTab">Joueuses</button>
+      <button class="tab" data-tab="formTab">Questionnaire</button>
+      <button class="tab" data-tab="exportTab">Export</button>
+      <button class="tab" data-tab="settingsTab">Réglages</button>
+    </div>
+
+    <!-- ROSTER GRID -->
+    <section id="rosterTab" class="panel active">
+      <div class="grid" id="rosterGrid"></div>
+      <p class="mini" style="margin-top:10px">Astuce : modifiez l’effectif dans <span class="pill">Réglages → Effectif</span>.</p>
+    </section>
+
+    <!-- FORM -->
+    <section id="formTab" class="panel">
+      <div class="split">
+        <div class="card2">
+          <h2 id="formPlayer" style="margin:0 0 8px 0">Sélectionnez une joueuse…</h2>
+          <form id="wellnessForm">
+            <input type="hidden" id="playerId" />
+
+            <fieldset>
+              <legend>Sommeil</legend>
+              <div class="row">
+                <label class="q">Qualité du sommeil (0–10)
+                  <div class="range">
+                    <input type="range" id="sleepQuality" min="0" max="10" value="5" />
+                    <output id="sleepQualityOut">5</output>
+                  </div>
+                </label>
+                <label class="q">Heures de sommeil (h)
+                  <input type="number" id="sleepHours" min="0" max="14" step="0.25" placeholder="ex : 7.5" />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Récupération</legend>
+              <div class="row">
+                <label class="q">Fatigue générale (0–10)
+                  <div class="range">
+                    <input type="range" id="fatigue" min="0" max="10" value="5" />
+                    <output id="fatigueOut">5</output>
+                  </div>
+                </label>
+                <label class="q">Douleurs / raideurs (0–10)
+                  <div class="range">
+                    <input type="range" id="soreness" min="0" max="10" value="3" />
+                    <output id="sorenessOut">3</output>
+                  </div>
+                </label>
+              </div>
+              <div class="row">
+                <label class="q">Stress (0–10)
+                  <div class="range">
+                    <input type="range" id="stress" min="0" max="10" value="3" />
+                    <output id="stressOut">3</output>
+                  </div>
+                </label>
+                <label class="q">Hydratation (0–10)
+                  <div class="range">
+                    <input type="range" id="hydration" min="0" max="10" value="7" />
+                    <output id="hydrationOut">7</output>
+                  </div>
+                </label>
+              </div>
+              <div class="row">
+                <label class="q">Qualité de l’alimentation (0–10)
+                  <div class="range">
+                    <input type="range" id="nutrition" min="0" max="10" value="7" />
+                    <output id="nutritionOut">7</output>
+                  </div>
+                </label>
+                <div class="q"></div>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Charge d’entraînement</legend>
+              <div class="row">
+                <label class="q">RPE d’hier (0–10)
+                  <div class="range">
+                    <input type="range" id="rpe" min="0" max="10" value="5" />
+                    <output id="rpeOut">5</output>
+                  </div>
+                </label>
+                <label class="q">Durée hier (min)
+                  <input type="number" id="duration" min="0" max="300" step="5" placeholder="ex : 90" />
+                </label>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>Santé</legend>
+              <div class="row">
+                <label class="q">Blessure actuelle ?
+                  <select id="injury">
+                    <option value="non">Non</option>
+                    <option value="oui">Oui</option>
+                  </select>
+                </label>
+                <label class="q">Zone blessée (si oui)
+                  <input type="text" id="injuryWhere" placeholder="ex : cheville droite" />
+                </label>
+              </div>
+              <label class="q">Commentaires
+                <textarea id="notes" placeholder="Optionnel"></textarea>
+              </label>
+            </fieldset>
+
+            <div class="footer">
+              <button type="submit" class="btn primary">Enregistrer la réponse</button>
+              <span class="notice" id="saveMsg" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card2">
+          <h3 style="margin-top:0">Aperçu – réponses du jour</h3>
+          <div id="todayTable" class="mini"></div>
+          <p class="mini">Les réponses sont <strong>en ligne</strong> (Google Sheets via Apps Script). L’export CSV s’ouvre dans Excel.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- EXPORT -->
+    <section id="exportTab" class="panel">
+      <div class="card2">
+        <h3 style="margin-top:0">Exporter vers Excel (CSV)</h3>
+        <p class="mini">Choisissez un jour. Le fichier aura <strong>les joueuses en lignes</strong> et <strong>les questions en en-tête de colonnes</strong>, avec les valeurs numériques.</p>
+        <div class="center" style="margin:10px 0">
+          <label>Date à exporter : <input type="date" id="exportDate"/></label>
+          <button class="btn" id="btnExport">Télécharger le CSV</button>
+          <button class="btn" id="btnExportAll">Télécharger toutes les dates (CSV)</button>
+        </div>
+        <p class="mini">💡 Excel ouvre les fichiers .csv sans problème.</p>
+        <hr style="border-color:#1f2937" />
+        <details>
+          <summary>Voir l’aperçu du CSV</summary>
+          <pre id="csvPreview" class="mini"></pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="settingsTab" class="panel">
+      <div class="card2">
+        <h3 style="margin-top:0">Effectif</h3>
+        <p class="mini">Ajoutez/supprimez des joueuses (une par ligne). Les photos sont optionnelles : laissez vide pour un avatar avec initiales.</p>
+        <div class="row">
+          <textarea id="rosterEditor" placeholder="Exemples :\nMarine Fauthoux|\nGabby Williams|\nAssitan Koné|https://exemple.com/photo.jpg\n"></textarea>
+          <div>
+            <button class="btn" id="btnSaveRoster">Sauvegarder l’effectif</button>
+            <p class="mini">Format : <code>Nom complet|URL_photo_optionnelle</code></p>
+            <button class="btn danger" id="btnReset" style="border-color:#7f1d1d">Réinitialiser l’effectif local</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ======= Config API distante (Google Apps Script) =======
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwiE1vjFn55t3jaWCmIHhPpRPVDpNAc08n2sWJOW7fDufPkcuzBFkQAS6vFkCaiKvF_YQ/exec';
+
+    async function apiCreate(dateISO, player, payload){
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ date: dateISO, player_id: player.id, player_name: player.name, ...payload })
+      });
+      if(!res.ok) throw new Error('Échec d’envoi au serveur');
+      return res.json();
+    }
+    async function apiList(dateISO){ // si omis → toutes les dates
+      const url = dateISO ? `${API_URL}?date=${encodeURIComponent(dateISO)}` : API_URL;
+      const res = await fetch(url, { headers: {'Accept':'application/json'} });
+      if(!res.ok) throw new Error('Échec de lecture serveur');
+      const j = await res.json();
+      return j.rows || [];
+    }
+
+    // ======= Données & utilitaires locaux (roster uniquement) =======
+    const ROSTER_KEY = 'wellness_roster_v1';
+    const DEFAULT_ROSTER = [
+      { id: id(), name: 'Joueuse 1', photo: '' },
+      { id: id(), name: 'Joueuse 2', photo: '' },
+      { id: id(), name: 'Joueuse 3', photo: '' },
+      { id: id(), name: 'Joueuse 4', photo: '' },
+      { id: id(), name: 'Joueuse 5', photo: '' },
+      { id: id(), name: 'Joueuse 6', photo: '' },
+      { id: id(), name: 'Joueuse 7', photo: '' },
+      { id: id(), name: 'Joueuse 8', photo: '' }
+    ];
+    function id(){return 'p_'+Math.random().toString(36).slice(2,9)}
+    function todayISO(){const d=new Date(); d.setHours(0,0,0,0); return d.toISOString().slice(0,10)}
+    function formatDate(d){return new Date(d+'T00:00:00').toLocaleDateString('fr-FR',{weekday:'short', day:'2-digit', month:'2-digit'})}
+    function loadRoster(){
+      const raw = localStorage.getItem(ROSTER_KEY);
+      if(!raw){localStorage.setItem(ROSTER_KEY, JSON.stringify(DEFAULT_ROSTER)); return DEFAULT_ROSTER}
+      try{const arr = JSON.parse(raw); if(Array.isArray(arr)&&arr.length){return arr} else {return DEFAULT_ROSTER}}
+      catch(e){return DEFAULT_ROSTER}
+    }
+    function saveRoster(arr){localStorage.setItem(ROSTER_KEY, JSON.stringify(arr))}
+    function initials(name){return name.split(/\s+/).filter(Boolean).slice(0,2).map(s=>s[0].toUpperCase()).join('')}
+    function toCSVRow(cells){
+      return cells.map(v=>{
+        if(v===undefined||v===null) return '';
+        const s = String(v).replaceAll('"','""');
+        return /[",\n;]/.test(s)?`"${s}"`:s
+      }).join(';') // point-virgule pour Excel FR
+    }
+
+    // ======= UI Roster =======
+    const rosterGrid = document.getElementById('rosterGrid');
+    const roster = loadRoster();
+    function renderRoster(){
+      rosterGrid.innerHTML = '';
+      roster.forEach(p=>{
+        const card = document.createElement('button');
+        card.className='card'; card.style.textAlign='left'; card.onclick=()=>openForm(p);
+        const av = document.createElement('div'); av.className='avatar';
+        if(p.photo){ av.style.backgroundImage = `url('${p.photo}')`; av.style.backgroundSize='cover'; av.style.backgroundPosition='center'; av.textContent=''; av.style.border='none' }
+        else { av.textContent = initials(p.name) }
+        const name = document.createElement('div'); name.className='name'; name.textContent=p.name;
+        const small = document.createElement('div'); small.className='muted'; small.textContent='Répondre au questionnaire';
+        card.append(av,name,small); rosterGrid.appendChild(card);
+      })
+    }
+
+    // ======= Tabs =======
+    const tabs = document.querySelectorAll('.tab');
+    const panels = document.querySelectorAll('.panel');
+    tabs.forEach(t=>t.addEventListener('click',()=>{
+      tabs.forEach(x=>x.classList.remove('active'));
+      panels.forEach(p=>p.classList.remove('active'));
+      t.classList.add('active');
+      document.getElementById(t.dataset.tab).classList.add('active')
+    }))
+
+    // ======= Formulaire =======
+    const surveyDate = document.getElementById('surveyDate');
+    const exportDate = document.getElementById('exportDate');
+    surveyDate.value = todayISO(); exportDate.value = todayISO();
+
+    const form = document.getElementById('wellnessForm');
+    const playerHidden = document.getElementById('playerId');
+    const formPlayer = document.getElementById('formPlayer');
+    const saveMsg = document.getElementById('saveMsg');
+
+    const sliders = [
+      ['sleepQuality','sleepQualityOut'],
+      ['fatigue','fatigueOut'],
+      ['soreness','sorenessOut'],
+      ['stress','stressOut'],
+      ['hydration','hydrationOut'],
+      ['nutrition','nutritionOut'],
+      ['rpe','rpeOut']
+    ];
+    sliders.forEach(([i,o])=>{
+      const input = document.getElementById(i); const out = document.getElementById(o);
+      input.addEventListener('input',()=>{out.textContent=input.value})
+    });
+
+    async function openForm(player){
+      tabs.forEach(x=>x.classList.remove('active')); panels.forEach(p=>p.classList.remove('active'));
+      document.querySelector('[data-tab="formTab"]').classList.add('active');
+      document.getElementById('formTab').classList.add('active');
+      playerHidden.value = player.id; formPlayer.textContent = `Réponses – ${player.name}`;
+
+      // charger depuis le serveur (si une réponse existe ce jour-là)
+      const dayRows = await apiList(surveyDate.value);
+      const r = dayRows.find(x => x.player_id === player.id || x.player_name === player.name);
+
+      const set = (id,val)=>{
+        const el=document.getElementById(id);
+        if(el.type==='range'||el.type==='number'||el.tagName==='TEXTAREA'||el.tagName==='SELECT'){
+          el.value = (val ?? (el.type==='range' ? el.value : ''));
+        }
+        el.dispatchEvent(new Event('input'));
+      };
+
+      if(r){
+        set('sleepQuality', r.sleepQuality);
+        set('sleepHours', r.sleepHours);
+        set('fatigue', r.fatigue);
+        set('soreness', r.soreness);
+        set('stress', r.stress);
+        set('hydration', r.hydration);
+        set('nutrition', r.nutrition);
+        set('rpe', r.rpe);
+        set('duration', r.duration);
+        set('injury', r.injury);
+        set('injuryWhere', r.injuryWhere);
+        set('notes', r.notes);
+      } else {
+        form.reset(); sliders.forEach(([i,o])=>{document.getElementById(i).dispatchEvent(new Event('input'))});
+      }
+    }
+
+    form.addEventListener('submit', async e=>{
+      e.preventDefault();
+      const pid = playerHidden.value; 
+      if(!pid){ saveMsg.textContent='Choisissez une joueuse.'; return }
+
+      const payload = {
+        sleepQuality: +document.getElementById('sleepQuality').value,
+        sleepHours: +document.getElementById('sleepHours').value||'',
+        fatigue: +document.getElementById('fatigue').value,
+        soreness: +document.getElementById('soreness').value,
+        stress: +document.getElementById('stress').value,
+        hydration: +document.getElementById('hydration').value,
+        nutrition: +document.getElementById('nutrition').value,
+        rpe: +document.getElementById('rpe').value,
+        duration: +document.getElementById('duration').value||'',
+        injury: document.getElementById('injury').value,
+        injuryWhere: document.getElementById('injuryWhere').value||'',
+        notes: document.getElementById('notes').value||''
+      };
+
+      try{
+        saveMsg.textContent = 'Envoi…';
+        const player = loadRoster().find(x=>x.id===pid) || {id: pid, name:'(inconnu)'};
+        await apiCreate(surveyDate.value, player, payload);
+        saveMsg.textContent = 'Réponse envoyée ✅';
+        setTimeout(()=>saveMsg.textContent='', 2000);
+        renderTodayTable();
+      }catch(err){
+        console.error(err);
+        saveMsg.textContent = 'Erreur : '+ err.message;
+      }
+    });
+
+    surveyDate.addEventListener('change',()=>{
+      renderTodayTable();
+      if(playerHidden.value){
+        const p = roster.find(x=>x.id===playerHidden.value); if(p) openForm(p);
+      }
+    });
+
+    // ======= Aperçu du jour (depuis le serveur) =======
+    async function renderTodayTable(){
+      const container = document.getElementById('todayTable');
+      container.innerHTML = '<p class="mini">Chargement…</p>';
+      try{
+        const rows = await apiList(surveyDate.value);
+        if(rows.length===0){container.innerHTML='<p class="mini">Aucune réponse pour '+formatDate(surveyDate.value)+'.</p>'; return}
+        let html = '<div class="mini">'+formatDate(surveyDate.value)+'</div>';
+        html += '<table class="mini" style="width:100%;border-collapse:collapse">';
+        html += '<thead><tr>'+
+          ['Joueuse','Sommeil(0-10)','Heures','Fatigue','Douleurs','Stress','Hydrat.','Nutrition','RPE','Durée','Blessure','Zone','Notes']
+          .map(h=>`<th style="text-align:left;border-bottom:1px solid #1f2937;padding:6px">${h}</th>`).join('')+
+          '</tr></thead><tbody>';
+        for(const r of rows){
+          html += '<tr>'+[
+            r.player_name || '—', r.sleepQuality, r.sleepHours, r.fatigue, r.soreness, r.stress, r.hydration, r.nutrition, r.rpe, r.duration, r.injury, r.injuryWhere, r.notes
+          ].map(v=>`<td style="padding:6px;border-bottom:1px dashed #1f2937">${(v??'')}</td>`).join('')+'</tr>';
+        }
+        html += '</tbody></table>';
+        container.innerHTML = html;
+      }catch(err){
+        container.innerHTML = '<p class="mini danger">Erreur de lecture : '+err.message+'</p>';
+      }
+    }
+
+    // ======= Export (depuis le serveur) =======
+    const btnExport = document.getElementById('btnExport');
+    const btnExportAll = document.getElementById('btnExportAll');
+    const csvPrev = document.getElementById('csvPreview');
+
+    async function buildCSVForDate(date){
+      const headers = ['Joueuse','Qualité sommeil (0-10)','Heures sommeil','Fatigue (0-10)','Douleurs (0-10)','Stress (0-10)','Hydratation (0-10)','Nutrition (0-10)','RPE (0-10)','Durée (min)','Blessure (oui/non)','Zone blessée','Commentaires'];
+      const rows = [toCSVRow(headers)];
+      const data = await apiList(date);
+      for(const r of data){
+        rows.push(toCSVRow([r.player_name, r.sleepQuality, r.sleepHours, r.fatigue, r.soreness, r.stress, r.hydration, r.nutrition, r.rpe, r.duration, r.injury, r.injuryWhere, r.notes]));
+      }
+      return rows.join('\n');
+    }
+
+    async function buildCSVAllDates(){
+      const headers = ['Date','Joueuse','Qualité sommeil (0-10)','Heures sommeil','Fatigue (0-10)','Douleurs (0-10)','Stress (0-10)','Hydratation (0-10)','Nutrition (0-10)','RPE (0-10)','Durée (min)','Blessure (oui/non)','Zone blessée','Commentaires'];
+      const rows = [toCSVRow(headers)];
+      const data = await apiList(); // toutes les dates
+      for(const r of data){
+        rows.push(toCSVRow([r.date, r.player_name, r.sleepQuality, r.sleepHours, r.fatigue, r.soreness, r.stress, r.hydration, r.nutrition, r.rpe, r.duration, r.injury, r.injuryWhere, r.notes]));
+      }
+      return rows.join('\n');
+    }
+
+    btnExport.addEventListener('click', async ()=>{
+      const date = exportDate.value || todayISO();
+      const csv = await buildCSVForDate(date);
+      csvPrev.textContent = csv.slice(0, 3000);
+      download(csv, `wellness_${date}.csv`);
+    });
+
+    btnExportAll.addEventListener('click', async ()=>{
+      const csv = await buildCSVAllDates();
+      csvPrev.textContent = csv.slice(0, 3000);
+      download(csv, `wellness_all_dates.csv`);
+    });
+
+    function download(text, filename){
+      const blob = new Blob([text], {type:'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url)
+    }
+
+    // ======= Réglages (effectif) =======
+    const rosterEditor = document.getElementById('rosterEditor');
+    const btnSaveRoster = document.getElementById('btnSaveRoster');
+    const btnReset = document.getElementById('btnReset');
+
+    function loadRosterEditor(){ rosterEditor.value = loadRoster().map(p=>`${p.name}|${p.photo||''}`).join('\n') }
+
+    btnSaveRoster.addEventListener('click',()=>{
+      const lines = rosterEditor.value.split(/\n+/).map(l=>l.trim()).filter(Boolean);
+      const next = lines.map(l=>{
+        const [name, photo] = l.split('|');
+        const old = roster.find(p=>p.name===name.trim());
+        return { id: old?old.id:id(), name: name.trim(), photo:(photo||'').trim() }
+      });
+      saveRoster(next);
+      location.reload();
+    });
+
+    btnReset.addEventListener('click',()=>{
+      if(confirm('Réinitialiser uniquement l’effectif local ?')){
+        localStorage.removeItem(ROSTER_KEY);
+        location.reload();
+      }
+    });
+
+    // ======= Navigation rapide =======
+    document.getElementById('btnAdmin').addEventListener('click',()=>{
+      tabs.forEach(x=>x.classList.remove('active')); panels.forEach(p=>p.classList.remove('active'));
+      document.querySelector('[data-tab="exportTab"]').classList.add('active');
+      document.getElementById('exportTab').classList.add('active');
+    });
+
+    // ======= Init =======
+    renderRoster();
+    renderTodayTable();
+    loadRosterEditor();
+  </script>
+</body>
+</html>
